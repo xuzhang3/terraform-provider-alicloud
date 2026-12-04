@@ -259,9 +259,7 @@ func (a *pgAuditAction) setPgAudit(ctx context.Context, config pgAuditConfigMode
 }
 
 func (a *pgAuditAction) pgAuditRequest(ctx context.Context, api string, request map[string]interface{}) (map[string]interface{}, error) {
-	return helper.RetryRpcPost(ctx, api, func() (map[string]interface{}, error) {
-		return a.Meta().RpcPostWithContext(ctx, "rds", "2014-08-15", api, map[string]interface{}{}, request)
-	}, time.Minute, helper.NeedRetry)
+	return a.Meta().RpcPostWithContext(ctx, "rds", "2014-08-15", api, map[string]interface{}{}, request)
 }
 
 func pgAuditInstance(response map[string]interface{}) (map[string]interface{}, error) {

@@ -4,8 +4,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 )
 
-// ServicePackage registers the RDS product's SDKv2 resources and data sources
-// plus the package's Framework data sources. The factories are the unexported
+// ServicePackage registers the RDS product's SDKv2 and Framework resources and
+// data sources. The SDKv2 factories are the unexported
 // SDKv2 builders moved here from the flat layout; they stay unexported because
 // registration happens within the package.
 func ServicePackage() conns.ServicePackage {
@@ -61,12 +61,13 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_rds_slots", Factory: dataSourceAlicloudRdsSlots},
 			{TypeName: "alicloud_rds_class_details", Factory: dataSourceAlicloudRdsClassDetails},
 		},
-		Actions: []conns.Action{
-			{TypeName: "alicloud_rds_pg_audit", Factory: NewPgAuditAction},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_rds_postgres_extensions", Factory: NewPostgresExtensionsResource},
 		},
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_rds_db_instance_performance", Factory: NewDbInstancePerformanceDataSource},
 			{TypeName: "alicloud_rds_databases", Factory: NewDatabasesDataSource},
+			{TypeName: "alicloud_rds_postgres_extensions", Factory: NewPostgresExtensionsDataSource},
 		},
 	}
 }

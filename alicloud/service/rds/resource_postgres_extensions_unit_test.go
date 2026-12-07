@@ -318,6 +318,20 @@ func TestUnitRdsPostgresExtensionsResourceDeleteBatchWithoutPreload(t *testing.T
 	}
 }
 
+func TestUnitRdsPostgresExtensionsResourceDeleteWaitAcceptsMissingDatabase(t *testing.T) {
+	r := postgresExtensionsResourceForTest(t, func(w http.ResponseWriter, req *http.Request) {
+		if req.Form.Get("Action") != "DescribePostgresExtensions" {
+			t.Errorf("unexpected API: %s", req.Form.Get("Action"))
+		}
+		writeRdsError(t, w, http.StatusBadRequest, "InvalidDBName.NotFound")
+	}).(*postgresExtensionsResource)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if _, err := postgresExtensionsWait(ctx, r.Meta(), "pgm-test", "appdb", []string{"pgcrypto"}, false, time.Second); err != nil {
+		t.Fatalf("a missing database must complete the delete wait immediately: %v", err)
+	}
+}
+
 func TestUnitRdsPostgresExtensionsResourceSchemaAndTimeouts(t *testing.T) {
 	var schemaResponse resource.SchemaResponse
 	NewPostgresExtensionsResource().Schema(context.Background(), resource.SchemaRequest{}, &schemaResponse)

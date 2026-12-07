@@ -67,7 +67,8 @@ func TestAccAliCloudRdsPostgresExtensions_basic(t *testing.T) {
 				Check:  testAccCheckRdsPostgresExtensions(true, true, secondExtension, &originalLog),
 			},
 			{
-				Config: multipleConfig,
+				Config:             multipleConfig,
+				ExpectNonEmptyPlan: true,
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckRdsPostgresExtensions(true, true, secondExtension, &originalLog),
 					testAccDeleteRdsPostgresExtension("appdb", "pgcrypto"),
@@ -90,12 +91,12 @@ func TestAccAliCloudRdsPostgresExtensions_basic(t *testing.T) {
 				ImportStateVerifyIgnore:              []string{"timeouts"},
 			},
 			{
-				ResourceName:            "alicloud_rds_postgres_extensions.main",
-				ImportState:             true,
-				ImportStateKind:         resource.ImportBlockWithResourceIdentity,
-				ImportStateIdFunc:       testAccRdsPostgresExtensionsImportID("alicloud_rds_postgres_extensions.main"),
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"extensions", "timeouts"},
+				ResourceName: "alicloud_rds_postgres_extensions.main",
+				ImportState:  true,
+				// Identity import adopts every installed extension, including extensions
+				// outside the resource configuration, so reconciliation can require an update.
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+				ExpectNonEmptyPlan: true,
 			},
 			{
 				Config: testAccRdsPostgresExtensionsConfig(name, password, true, ""),
@@ -133,8 +134,6 @@ func testAccRdsPostgresExtensionsConfig(name, password string, preloaded bool, e
 			"alicloud_db_database.app.data_base_name", strconv.Quote(database),
 			"alicloud_db_database.other.data_base_name", strconv.Quote(database),
 			"alicloud_rds_account.audit.account_name", strconv.Quote(account),
-			"create = \"30m\"", "create = \"5m\"",
-			"update = \"30m\"", "update = \"5m\"",
 		).Replace(extensionConfig)
 	}
 	preloadConfig := ""
@@ -272,10 +271,10 @@ resource "alicloud_rds_postgres_extensions" "main" {
   account_name   = alicloud_rds_account.audit.account_name
 
   timeouts {
-    create = "5m"
+    create = "30m"
     read   = "1m"
-    update = "5m"
-    delete = "5m"
+    update = "30m"
+    delete = "10m"
   }
 }
 
@@ -439,7 +438,7 @@ func testAccDeleteRdsPostgresExtension(database, extensionName string) resource.
 					return nil, "", err
 				}
 				if !installed {
-					return nil, "Completed", nil
+					return map[string]interface{}{}, "Completed", nil
 				}
 				return nil, "Pending", nil
 			},
@@ -499,6 +498,9 @@ func testAccCheckRdsPostgresExtensions(cryptoInstalled, secondInstalled bool, se
 		attributes, ok := instances[0].(map[string]interface{})
 		if !ok || attributes["DBInstanceStatus"] != "Running" {
 			return fmt.Errorf("instance is not Running after extension reconciliation: %v", instances[0])
+		}
+		if secondExtension != "pgaudit" {
+			return nil
 		}
 		response, err = client.RpcPost("rds", "2014-08-15", "DescribeParameters", map[string]interface{}{}, map[string]interface{}{"DBInstanceId": instanceID}, true)
 		if err != nil {

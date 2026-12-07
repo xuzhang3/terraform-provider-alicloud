@@ -473,7 +473,7 @@ func postgresExtensionsWait(ctx context.Context, client *connectivity.AliyunClie
 			current, err := postgresExtensionsInstalled(ctx, client, instanceID, dbName)
 			if err != nil {
 				if !installed && postgresExtensionNotFound(err) {
-					return nil, "Completed", nil
+					return map[string]postgresExtension{}, "Completed", nil
 				}
 				return nil, "", err
 			}
